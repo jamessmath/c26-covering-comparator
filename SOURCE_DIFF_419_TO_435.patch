@@ -1,0 +1,1069 @@
+--- a/C26Lean/FinSum.lean
++++ b/C26Lean/FinSum.lean
+@@ -400,6 +400,5 @@
+   · rw [sumFin_eq_single a]
+     · simp
+     · intro x hne; simp [hne]
+-  · exact sumFin_congr fun x => by by_cases hx : x = a <;> simp [hx]
+ 
+ end C26
+--- a/C26Lean/Lemma2_1_Tau4.lean
++++ b/C26Lean/Lemma2_1_Tau4.lean
+@@ -382,8 +382,8 @@
+         apply sumFin_le_sumFin
+         intro y
+         cases hy : isBucket L y 0
+-        · dsimp only; rw [hy]; simp
+-        · dsimp only; rw [hy]; simp only [↓reduceIte]; exact hno4 y hy
++        · simp [hy]
++        · simp only [hy, ↓reduceIte]; exact hno4 y hy
+       rw [sum_linkExc_eq_four L] at hle
+       exact hle
+ 
+@@ -526,7 +526,7 @@
+       have h1 : 5 * m = sumFin 25 (fun y => if isBucket L y 0 then 5 else 0) := by
+         unfold m countFin
+         rw [← sumFin_mul_left]
+-        exact sumFin_congr fun y => by dsimp only; cases h : isBucket L y 0 <;> simp [h]
++        exact sumFin_congr fun y => by rcases Bool.eq_false_or_eq_true (isBucket L y 0) with h | h <;> simp [h]
+       rw [h1]
+       apply sumFin_le_sumFin
+       intro y
+--- a/C26Lean/Lemma2_2_NL3.lean
++++ b/C26Lean/Lemma2_2_NL3.lean
+@@ -144,7 +144,7 @@
+         interCard L y1 y2 + countFin 13 (fun b => L.mem y1 b && !(L.mem y2 b)) := by
+       unfold pointDeg interCard countFin
+       rw [← sumFin_add]
+-      exact sumFin_congr fun b => by dsimp only; cases L.mem y1 b <;> cases L.mem y2 b <;> rfl
++      exact sumFin_congr fun b => by rcases Bool.eq_false_or_eq_true (L.mem y1 b) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (L.mem y2 b) with _h2 | _h2 <;> simp [_h1, _h2]
+     have heq : J1.length = countFin 13 (fun b => L.mem y1 b && !(L.mem y2 b)) :=
+       (countFin_eq_filter_length _).symm
+     omega
+@@ -153,7 +153,7 @@
+         interCard L y1 y2 + countFin 13 (fun b => !(L.mem y1 b) && L.mem y2 b) := by
+       unfold pointDeg interCard countFin
+       rw [← sumFin_add]
+-      exact sumFin_congr fun b => by dsimp only; cases L.mem y1 b <;> cases L.mem y2 b <;> rfl
++      exact sumFin_congr fun b => by rcases Bool.eq_false_or_eq_true (L.mem y1 b) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (L.mem y2 b) with _h2 | _h2 <;> simp [_h1, _h2]
+     have heq : J2.length = countFin 13 (fun b => !(L.mem y1 b) && L.mem y2 b) :=
+       (countFin_eq_filter_length _).symm
+     omega
+@@ -248,8 +248,8 @@
+                 · have hc2 : c.val < 3 := by omega
+                   have hc' : c = ⟨c.val, by omega⟩ := Fin.ext rfl
+                   rw [hc']; exact (hmemI c.val hc2).1
+-              rw [hmc]; simp
+-            · rw [hmb]; simp
++              simp [hmc]
++            · simp [hmb]
+           · simp [hc]
+         have h5 : sumFin 13 (fun c => if decide (c.val ≤ 3 ∨ c = b) then 1 else 0) = 5 := by
+           have hsplit : sumFin 13 (fun c => if decide (c.val ≤ 3 ∨ c = b) then 1 else 0) =
+@@ -284,11 +284,11 @@
+             rcases hc with (hc2 | hc4) | rfl
+             · have hc' : c = ⟨c.val, by omega⟩ := Fin.ext rfl
+               have hmc : L'.mem y2 c = true := by rw [hc']; exact (hmemI c.val (by omega)).2
+-              rw [hmc]; simp
++              simp [hmc]
+             · have hc' : c = ⟨4, by omega⟩ := Fin.ext hc4
+               have hmc : L'.mem y2 c = true := by rw [hc']; exact hmem4.2
+-              rw [hmc]; simp
+-            · rw [hmb]; simp
++              simp [hmc]
++            · simp [hmb]
+           · simp [hc]
+         have h5 : sumFin 13 (fun c => if decide ((c.val ≤ 2 ∨ c.val = 4) ∨ c = b) then 1 else 0) = 5 := by
+           have hsplit : sumFin 13 (fun c => if decide ((c.val ≤ 2 ∨ c.val = 4) ∨ c = b) then 1 else 0) =
+@@ -817,7 +817,7 @@
+             (8 - S.xM u) * S.xM u := by
+           unfold xM countFin
+           rw [← sumFin_mul_left]
+-          apply sumFin_congr; intro y; dsimp only; cases S.isM y && S.L.mem y u <;> simp
++          apply sumFin_congr; intro y; rcases Bool.eq_false_or_eq_true (S.isM y && S.L.mem y u) with _h | _h <;> simp [_h]
+         rw [hmul, Nat.mul_comm]
+     omega
+   have hub : sumFin 13 (fun u => if isR u then S.xM u * (8 - S.xM u) else 0) ≤ 102 := by
+@@ -854,7 +854,7 @@
+   have h5 : countFin 25 S.isM5 ≤ 4 := by
+     have hle : countFin 25 S.isM5 ≤ countFin 25 (fun y => !(isFourSet S.L y)) := by
+       apply sumFin_le_sumFin; intro y
+-      dsimp only; unfold isM5; cases S.isM y <;> cases isFourSet S.L y <;> decide
++      dsimp only; unfold isM5; rcases Bool.eq_false_or_eq_true (S.isM y) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (isFourSet S.L y) with _h2 | _h2 <;> simp [_h1, _h2]
+     exact Nat.le_trans hle (count_nonFourSet_le_four S.L)
+   have hsum := S.countM4_add_M5
+   omega
+@@ -932,9 +932,9 @@
+     unfold countFin
+     repeat rw [← sumFin_add]
+     apply sumFin_le_sumFin; intro z; dsimp only
+-    cases hz : S.isG z
+-    · simp
+-    · simp only [Bool.true_and, ↓reduceIte]
++    rcases Or.symm (Bool.eq_false_or_eq_true (S.isG z)) with hz | hz
++    · simp [hz]
++    · simp only [hz, Bool.true_and, ↓reduceIte]
+       exact hhit z hz
+   have hx1 : S.xM u1 ≥ 1 := one_le_countFin_of_true (a := y0) (by simp [hy0M, hyu1])
+   have hx2 : S.xM u2 ≥ 1 := one_le_countFin_of_true (a := y0) (by simp [hy0M, hyu2])
+@@ -1281,12 +1281,12 @@
+       cases huR : isR u
+       · have : S.isR4 u = false := by unfold isR4; simp [huR]
+         simp [this]
+-      · cases hqu : S.L.mem q u
+-        · simp
++      · rcases Or.symm (Bool.eq_false_or_eq_true (S.L.mem q u)) with hqu | hqu
++        · simp [huR, hqu]
+         · have hc := hR4_cnt1 u
+           simp only [huR, ↓reduceIte] at hc
+           unfold countFin at hc
+-          simp only [Bool.true_and, Bool.and_true, ↓reduceIte]; exact hc.symm
++          simp only [huR, hqu, Bool.true_and, Bool.and_true, ↓reduceIte]; exact hc.symm
+     rw [h1]
+     have h2 : sumFin 13 (fun u => if isR u && S.L.mem q u then
+           countFin 25 (fun y => S.isM4 y && S.L.mem y u) else 0) =
+@@ -1367,12 +1367,12 @@
+   have hr : S.rDeg y ≥ 3 := by have := S.rDeg_M y hyM; omega
+   have hle : S.rDeg y ≤ countFin 13 S.isR' := by
+     apply sumFin_le_sumFin; intro u; dsimp only
+-    cases huR : isR u
+-    · simp
+-    · cases hu4 : S.isR4 u
++    rcases Or.symm (Bool.eq_false_or_eq_true (isR u)) with huR | huR
++    · simp [huR]
++    · rcases Or.symm (Bool.eq_false_or_eq_true (S.isR4 u)) with hu4 | hu4
+       · simp only [isR', huR, hu4, Bool.not_false, Bool.and_self, ↓reduceIte, Bool.true_and]
+-        cases S.L.mem y u <;> decide
+-      · rw [hR4_noM5 u hu4 y hy5]; simp
++        rcases Bool.eq_false_or_eq_true (S.L.mem y u) with _h | _h <;> simp [_h]
++      · simp [huR, hu4, hR4_noM5 u hu4 y hy5]
+   omega
+ 
+ /-! ### Subcase `m = 5, k = 2` -/
+@@ -1440,12 +1440,12 @@
+       unfold t countFin; rw [← sumFin_mul_left]
+       apply sumFin_le_sumFin; intro u
+       dsimp only [isFull]
+-      cases hu' : S.isR' u
+-      · simp
+-      · cases hx : (S.xM u == 3)
+-        · simp
++      rcases Or.symm (Bool.eq_false_or_eq_true (S.isR' u)) with hu' | hu'
++      · simp [hu']
++      · rcases Or.symm (Bool.eq_false_or_eq_true (S.xM u == 3)) with hx | hx
++        · simp [hu', hx]
+         · have hx3 : S.xM u = 3 := by simpa using hx
+-          simp [hx3]
++          simp [hu', hx, hx3]
+     omega
+   -- Every `q ∈ Q` with `linkExc q = 0` has `r'Deg(q) = 1`, and its unique block in `R'` has `xM = 3`
+   let isQ4 : LinkPoint → Bool := fun q => S.isQ q && isFourSet S.L q
+@@ -1455,16 +1455,16 @@
+       unfold countFin; rw [← sumFin_add]
+       apply sumFin_le_sumFin; intro z
+       dsimp only [isQ4]
+-      cases hq : S.isQ z
+-      · simp
++      rcases Or.symm (Bool.eq_false_or_eq_true (S.isQ z)) with hq | hq
++      · simp [hq]
+       · have hzg : S.isG z = true := by unfold isQ at hq; simp at hq; exact hq.1.1
+-        cases h4 : isFourSet S.L z
+-        · simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte, hzg, Nat.zero_add]
++        rcases Or.symm (Bool.eq_false_or_eq_true (isFourSet S.L z)) with h4 | h4
++        · simp only [hq, h4, Bool.and_false, Bool.false_eq_true, ↓reduceIte, hzg, Nat.zero_add]
+           have hne : pointDeg S.L z ≠ 4 := fun h => by
+             have := (isFourSet_iff S.L z).mpr h; rw [h4] at this; cases this
+           have hge := S.L.point_ge4 z
+           unfold linkExc pointDeg at *; omega
+-        · simp [hzg]
++        · simp [hq, h4, hzg]
+     omega
+   have hQ4_in_full : ∀ q, isQ4 q = true →
+       1 ≤ countFin 13 (fun u => isFull u && S.L.mem q u) := by
+@@ -1485,13 +1485,12 @@
+           countFin 13 (fun u => S.isR4 u && S.L.mem q u) = S.rDeg q := by
+         unfold rDeg countFin; rw [← sumFin_add]
+         apply sumFin_congr; intro u; dsimp only
+-        cases huR : isR u
++        rcases Or.symm (Bool.eq_false_or_eq_true (isR u)) with huR | huR
+         · have hu4 : S.isR4 u = false := by unfold isR4; simp [huR]
+           have hu' : S.isR' u = false := by unfold isR'; simp [huR]
+-          simp [hu4, hu']
++          simp [huR, hu4, hu']
+         · change (if (isR u && !(S.isR4 u)) && S.L.mem q u then 1 else 0) + _ = _
+-          rw [huR]
+-          cases S.isR4 u <;> cases S.L.mem q u <;> rfl
++          rcases Bool.eq_false_or_eq_true (S.isR4 u) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (S.L.mem q u) with _h2 | _h2 <;> simp [huR, _h1, _h2]
+       have hqR4 := hQ_R4 q hq
+       omega
+     rcases exists_of_countFin_pos (by omega : 0 < countFin 13 (fun u => S.isR' u && S.L.mem q u)) with ⟨u0, hu0⟩
+@@ -1535,11 +1534,11 @@
+       have heq : S.xM u0 = countFin 25 S.isM5 := by
+         unfold xM countFin
+         apply sumFin_congr; intro y; dsimp only
+-        cases hm' : S.isM y
++        rcases Or.symm (Bool.eq_false_or_eq_true (S.isM y)) with hm' | hm'
+         · simp [isM5, hm']
+-        · cases h4' : isFourSet S.L y
++        · rcases Or.symm (Bool.eq_false_or_eq_true (isFourSet S.L y)) with h4' | h4'
+           · have hy5 : S.isM5 y = true := by simp [isM5, hm', h4']
+-            simp [hy5, hM5_in_u0 y hy5]
++            simp [hm', hy5, hM5_in_u0 y hy5]
+           · have hy4 : S.isM4 y = true := by simp [isM4, hm', h4']
+             simp [isM5, hm', h4', hnoM4 y hy4]
+       omega
+@@ -1600,7 +1599,7 @@
+     · simp only [↓reduceIte]; unfold countFin; rw [← sumFin_add]
+       apply sumFin_congr; intro z; dsimp only
+       unfold isP isQ
+-      cases S.isG z <;> cases S.L.mem z b3 <;> cases S.L.mem z b4 <;> cases S.L.mem z u <;> rfl
++      rcases Bool.eq_false_or_eq_true (S.isG z) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (S.L.mem z b3) with _h2 | _h2 <;> rcases Bool.eq_false_or_eq_true (S.L.mem z b4) with _h3 | _h3 <;> rcases Bool.eq_false_or_eq_true (S.L.mem z u) with _h4 | _h4 <;> simp [_h1, _h2, _h3, _h4]
+   -- Now `t = 3` (since `13 ≤ 5 * t` and `t ≤ 3`), so `|{u ∈ R' | !isFull u}| = 1`,
+   -- hence every `p ∈ P` (`r'Deg(p) ≥ 2`) uses at least 1 `isFull` block → `4 + 13 ≤ 15`!
+   have ht3 : t = 3 := by omega
+@@ -1609,7 +1608,7 @@
+       unfold t countFin; rw [← sumFin_add]
+       apply sumFin_congr; intro u
+       dsimp only [isFull]
+-      cases S.isR' u <;> cases (S.xM u == 3) <;> rfl
++      rcases Bool.eq_false_or_eq_true (S.isR' u) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (S.xM u == 3) with _h2 | _h2 <;> simp [_h1, _h2]
+     omega
+   have hP_full_ge4 : 4 ≤ sumFin 13 (fun u => if isFull u then countFin 25 (fun z => S.isP z && S.L.mem z u) else 0) := by
+     have hP_each : ∀ p, S.isP p = true → 1 ≤ countFin 13 (fun u => isFull u && S.L.mem p u) := by
+@@ -1640,7 +1639,7 @@
+         unfold countFin; rw [← sumFin_add]
+         apply sumFin_congr; intro u
+         dsimp only [isFull]
+-        cases S.isR' u <;> cases (S.xM u == 3) <;> cases S.L.mem p u <;> rfl
++        rcases Bool.eq_false_or_eq_true (S.isR' u) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (S.xM u == 3) with _h2 | _h2 <;> rcases Bool.eq_false_or_eq_true (S.L.mem p u) with _h3 | _h3 <;> simp [_h1, _h2, _h3]
+       have hle1 : countFin 13 (fun u => S.isR' u && !(isFull u) && S.L.mem p u) ≤ 1 := by
+         have hle' : countFin 13 (fun u => S.isR' u && !(isFull u) && S.L.mem p u) ≤
+             countFin 13 (fun u => S.isR' u && !(isFull u)) :=
+@@ -1878,13 +1877,12 @@
+         countFin 13 (fun u => S.isR4 u && S.L.mem q u) = S.rDeg q := by
+       unfold rDeg countFin; rw [← sumFin_add]
+       apply sumFin_congr; intro u; dsimp only
+-      cases huR : isR u
++      rcases Or.symm (Bool.eq_false_or_eq_true (isR u)) with huR | huR
+       · have hu4 : S.isR4 u = false := by unfold isR4; simp [huR]
+         have hu' : S.isR' u = false := by unfold isR'; simp [huR]
+-        simp [hu4, hu']
++        simp [huR, hu4, hu']
+       · change (if (isR u && !(S.isR4 u)) && S.L.mem q u then 1 else 0) + _ = _
+-        rw [huR]
+-        cases S.isR4 u <;> cases S.L.mem q u <;> rfl
++        rcases Bool.eq_false_or_eq_true (S.isR4 u) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (S.L.mem q u) with _h2 | _h2 <;> simp [huR, _h1, _h2]
+     have hqR4 := hQ_R4 q hq
+     omega
+   -- Helper: extract the two distinct blocks in `R'` of any `z` with `r'Deg(z) = 2`
+@@ -2043,9 +2041,9 @@
+       apply sumFin_le_sumFin; intro z; dsimp only
+       by_cases hzp : z = p
+       · subst hzp; simp [hpg, hpt, hps, hpu1, hpu2]
+-      · cases hzg : S.isG z
+-        · simp [hzp]
+-        · simp only [hzp, decide_false, Bool.false_eq_true, ↓reduceIte, Nat.add_zero, Bool.true_and]
++      · rcases Or.symm (Bool.eq_false_or_eq_true (S.isG z)) with hzg | hzg
++        · simp [hzp, hzg]
++        · simp only [hzp, hzg, decide_false, Bool.false_eq_true, ↓reduceIte, Nat.add_zero, Bool.true_and]
+           exact hhit z hzg hzp
+     have hu1R : isR u1 = true := by unfold isR' at hu1; simp at hu1; exact hu1.1
+     have hu2R : isR u2 = true := by unfold isR' at hu2; simp at hu2; exact hu2.1
+@@ -2062,11 +2060,11 @@
+     have hsp : c 0 + c 1 + c 2 + c 3 + c 4 = countFin 13 S.isR' := by
+       dsimp only [c]; unfold countFin; repeat rw [← sumFin_add]
+       apply sumFin_congr; intro u; dsimp only
+-      cases hu : S.isR' u
+-      · simp
++      rcases Or.symm (Bool.eq_false_or_eq_true (S.isR' u)) with hu | hu
++      · simp [hu]
+       · have hle := hxM_le4 u hu
+         have hcases : S.xM u = 0 ∨ S.xM u = 1 ∨ S.xM u = 2 ∨ S.xM u = 3 ∨ S.xM u = 4 := by omega
+-        rcases hcases with h | h | h | h | h <;> simp [h]
++        rcases hcases with h | h | h | h | h <;> simp [hu, h]
+     omega
+   have hc_wt : c 1 + 2 * c 2 + 3 * c 3 + 4 * c 4 = 12 := by
+     have hsp : c 1 + 2 * c 2 + 3 * c 3 + 4 * c 4 =
+@@ -2075,11 +2073,11 @@
+       rw [← sumFin_mul_left 2, ← sumFin_mul_left 3, ← sumFin_mul_left 4]
+       repeat rw [← sumFin_add]
+       apply sumFin_congr; intro u; dsimp only
+-      cases hu : S.isR' u
+-      · simp
++      rcases Or.symm (Bool.eq_false_or_eq_true (S.isR' u)) with hu | hu
++      · simp [hu]
+       · have hle := hxM_le4 u hu
+         have hcases : S.xM u = 0 ∨ S.xM u = 1 ∨ S.xM u = 2 ∨ S.xM u = 3 ∨ S.xM u = 4 := by omega
+-        rcases hcases with h | h | h | h | h <;> simp [h]
++        rcases hcases with h | h | h | h | h <;> simp [hu, h]
+     omega
+   have hP4_zero : P 4 = 0 := by
+     dsimp only [P]
+@@ -2093,10 +2091,10 @@
+           unfold countFin
+           exact sumFin_eq_zero_iff.mpr fun p => by
+             dsimp only
+-            cases hp : S.isP p
+-            · simp
+-            · cases hpu : S.L.mem p u
+-              · simp
++            rcases Or.symm (Bool.eq_false_or_eq_true (S.isP p)) with hp | hp
++            · simp [hp]
++            · rcases Or.symm (Bool.eq_false_or_eq_true (S.L.mem p u)) with hpu | hpu
++              · simp [hp, hpu]
+               · exfalso; have := hP_no_d4 p u hp hu hpu; omega
+   have hP_sum : P 0 + P 1 + P 2 + P 3 = 8 := by
+     have h1 : P 0 + P 1 + P 2 + P 3 + P 4 =
+@@ -2137,9 +2135,9 @@
+   have hP0_le : P 0 ≤ 4 * c 0 := by
+     dsimp only [P, c]; unfold countFin; rw [← sumFin_mul_left]
+     apply sumFin_le_sumFin; intro u; dsimp only
+-    cases h0 : S.isR' u && (S.xM u == 0)
+-    · simp
+-    · simp only [↓reduceIte, Nat.mul_one]
++    rcases Or.symm (Bool.eq_false_or_eq_true (S.isR' u && (S.xM u == 0))) with h0 | h0
++    · simp [h0]
++    · simp only [h0, ↓reduceIte, Nat.mul_one]
+       have hle : countFin 25 (fun p => S.isP p && S.L.mem p u) ≤ countFin 25 S.isP :=
+         countFin_le_countFin fun p hp => by simp at hp; exact hp.1
+       rw [hP] at hle; exact hle
+@@ -2147,11 +2145,12 @@
+     intro k hk4
+     dsimp only [P, Q, c]; unfold countFin; rw [← sumFin_add, ← sumFin_mul_left]
+     apply sumFin_congr; intro u; dsimp only
+-    cases hu : S.isR' u
+-    · simp
+-    · cases hx : (S.xM u == k)
+-      · simp
+-      · have hxk : S.xM u = k := by simpa using hx
++    rcases Or.symm (Bool.eq_false_or_eq_true (S.isR' u)) with hu | hu
++    · simp [hu]
++    · rcases Or.symm (Bool.eq_false_or_eq_true (S.xM u == k)) with hx | hx
++      · simp [hu, hx]
++      · simp only [hu, hx, Bool.and_self, ↓reduceIte, Nat.mul_one]
++        have hxk : S.xM u = k := by simpa using hx
+         have huR : isR u = true := by unfold isR' at hu; simp at hu; exact hu.1
+         have hGu := S.G_mem_R_count u huR
+         have hsp : countFin 25 (fun z => S.isP z && S.L.mem z u) +
+@@ -2160,8 +2159,7 @@
+           unfold countFin; rw [← sumFin_add]
+           apply sumFin_congr; intro z; dsimp only
+           unfold isP isQ
+-          cases S.isG z <;> cases S.L.mem z b3 <;> cases S.L.mem z b4 <;> cases S.L.mem z u <;> rfl
+-        simp only [hu, hx, Bool.true_and, ↓reduceIte, Nat.mul_one]
++          rcases Bool.eq_false_or_eq_true (S.isG z) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (S.L.mem z b3) with _h2 | _h2 <;> rcases Bool.eq_false_or_eq_true (S.L.mem z b4) with _h3 | _h3 <;> rcases Bool.eq_false_or_eq_true (S.L.mem z u) with _h4 | _h4 <;> simp [_h1, _h2, _h3, _h4]
+         unfold countFin at hsp hGu
+         rw [hsp]; omega
+   -- Per-point Q inequalities: `d0Cnt q ≤ d4Cnt q` and `d01Cnt q ≤ d34Cnt q`
+@@ -2194,10 +2192,10 @@
+             simp [hu2, hqu2, n1]
+           have n1 : (u == u1) = false := beq_false_of_ne h1
+           have n2 : (u == u2) = false := beq_false_of_ne h2
+-          cases hu' : S.isR' u <;> cases hqu' : S.L.mem q u
+-          · simp [n1, n2]
+-          · simp [n1, n2]
+-          · simp [n1, n2]
++          rcases Or.symm (Bool.eq_false_or_eq_true (S.isR' u)) with hu' | hu' <;> rcases Or.symm (Bool.eq_false_or_eq_true (S.L.mem q u)) with hqu' | hqu'
++          · simp [n1, n2, hu', hqu']
++          · simp [n1, n2, hu', hqu']
++          · simp [n1, n2, hu', hqu']
+           · rcases hunique u hu' hqu' with rfl | rfl
+             · exact False.elim (h1 rfl)
+             · exact False.elim (h2 rfl)
+@@ -2268,10 +2266,10 @@
+             simp [hu2, hqu2, n1]
+           have n1 : (u == u1) = false := beq_false_of_ne h1
+           have n2 : (u == u2) = false := beq_false_of_ne h2
+-          cases hu' : S.isR' u <;> cases hqu' : S.L.mem q u
+-          · simp [n1, n2]
+-          · simp [n1, n2]
+-          · simp [n1, n2]
++          rcases Or.symm (Bool.eq_false_or_eq_true (S.isR' u)) with hu' | hu' <;> rcases Or.symm (Bool.eq_false_or_eq_true (S.L.mem q u)) with hqu' | hqu'
++          · simp [n1, n2, hu', hqu']
++          · simp [n1, n2, hu', hqu']
++          · simp [n1, n2, hu', hqu']
+           · rcases hunique u hu' hqu' with rfl | rfl
+             · exact False.elim (h1 rfl)
+             · exact False.elim (h2 rfl)
+@@ -2425,11 +2423,11 @@
+       have hgs : g0 + g1 + g2 = countFin 25 (fun z => S.isG z && S.L.mem z u) := by
+         dsimp only [g0, g1, g2]; unfold countFin; rw [← sumFin_add, ← sumFin_add]
+         apply sumFin_congr; intro z; dsimp only
+-        cases hzg : S.isG z
++        rcases Or.symm (Bool.eq_false_or_eq_true (S.isG z)) with hzg | hzg
+         · simp [isA0, isA1, isA2, hzg]
+-        cases hzu : S.L.mem z u
+-        · simp [hzu]
+-        · have hd := hA_disj z hzg; simp [hzu, hd]
++        rcases Or.symm (Bool.eq_false_or_eq_true (S.L.mem z u)) with hzu | hzu
++        · simp [hzg, hzu]
++        · have hd := hA_disj z hzg; simp [hzg, hzu, hd]
+       have hprod : ∀ (f g : LinkPoint → Bool),
+           sumFin 25 (fun z1 => sumFin 25 (fun z2 => if f z1 && g z2 then 1 else 0)) =
+           countFin 25 f * countFin 25 g := by
+@@ -2604,11 +2602,11 @@
+         ← sumFin_mul_left 8, ← sumFin_mul_left 5]
+     repeat rw [← sumFin_add]
+     apply sumFin_congr; intro u; dsimp only
+-    cases hu : S.isR' u
+-    · simp
++    rcases Or.symm (Bool.eq_false_or_eq_true (S.isR' u)) with hu | hu
++    · simp [hu]
+     · have hle := hxM_le4 u hu
+       have hcases : S.xM u = 0 ∨ S.xM u = 1 ∨ S.xM u = 2 ∨ S.xM u = 3 ∨ S.xM u = 4 := by omega
+-      rcases hcases with h | h | h | h | h <;> simp [h, maxCross]
++      rcases hcases with h | h | h | h | h <;> simp [hu, h, maxCross]
+   have hraw_ge74 : 21 * c 0 + 16 * c 1 + 12 * c 2 + 8 * c 3 + 5 * c 4 ≥ 74 := by
+     have := hcross_lb S.isR' (fun _ h => h) (fun _ h1 h2 => by rw [h1] at h2; cases h2)
+     omega
+--- a/C26Lean/Lemma2_3_Bridge.lean
++++ b/C26Lean/Lemma2_3_Bridge.lean
+@@ -822,7 +822,7 @@
+         interCard L y1 y2 + countFin 13 (fun b => L.mem y1 b && !(L.mem y2 b)) := by
+       unfold pointDeg interCard countFin
+       rw [← sumFin_add]
+-      exact sumFin_congr fun b => by dsimp only; cases L.mem y1 b <;> cases L.mem y2 b <;> rfl
++      exact sumFin_congr fun b => by rcases Bool.eq_false_or_eq_true (L.mem y1 b) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (L.mem y2 b) with _h2 | _h2 <;> simp [_h1, _h2]
+     have heq : J1.length = countFin 13 (fun b => L.mem y1 b && !(L.mem y2 b)) :=
+       (countFin_eq_filter_length _).symm
+     omega
+@@ -831,7 +831,7 @@
+         interCard L y1 y2 + countFin 13 (fun b => !(L.mem y1 b) && L.mem y2 b) := by
+       unfold pointDeg interCard countFin
+       rw [← sumFin_add]
+-      exact sumFin_congr fun b => by dsimp only; cases L.mem y1 b <;> cases L.mem y2 b <;> rfl
++      exact sumFin_congr fun b => by rcases Bool.eq_false_or_eq_true (L.mem y1 b) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (L.mem y2 b) with _h2 | _h2 <;> simp [_h1, _h2]
+     have heq : J2.length = countFin 13 (fun b => !(L.mem y1 b) && L.mem y2 b) :=
+       (countFin_eq_filter_length _).symm
+     omega
+@@ -1054,14 +1054,14 @@
+   unfold c g0 isC isG0 countFin at *
+   rw [← sumFin_add, ← h8]
+   exact sumFin_congr fun y => by
+-    dsimp only; cases S.L.mem y 0 <;> cases S.L.mem y 1 <;> simp
++    rcases Bool.eq_false_or_eq_true (S.L.mem y 0) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (S.L.mem y 1) with _h2 | _h2 <;> simp [_h1, _h2]
+ 
+ theorem c_add_g1 (S : NL2Setup) : S.c + S.g1 = 8 := by
+   have h8 := S.L.block_deg8 1
+   unfold c g1 isC isG1 countFin at *
+   rw [← sumFin_add, ← h8]
+   exact sumFin_congr fun y => by
+-    dsimp only; cases S.L.mem y 0 <;> cases S.L.mem y 1 <;> simp
++    rcases Bool.eq_false_or_eq_true (S.L.mem y 0) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (S.L.mem y 1) with _h2 | _h2 <;> simp [_h1, _h2]
+ 
+ theorem partition_sum (S : NL2Setup) : S.c + S.g0 + S.g1 + S.m = 25 := by
+   unfold c g0 g1 m isC isG0 isG1 isM countFin
+@@ -1351,13 +1351,13 @@
+       cases S.isM y && S.L.mem y ⟨v.val + 2, by omega⟩ <;> simp
+   rw [h2, sumFin11_eq] at h1
+   have hd0 : S.degM ⟨0, by omega⟩ = 7 - S.degRest ⟨0, by omega⟩ := by
+-    have := S.degM_add_degRest ⟨0, by omega⟩; dsimp only [initCap, Vec11.get] at this; omega
++    have := S.degM_add_degRest ⟨0, by omega⟩; simp only [initCap, Vec11.get] at this; omega
+   have hd1 : S.degM ⟨1, by omega⟩ = 7 - S.degRest ⟨1, by omega⟩ := by
+-    have := S.degM_add_degRest ⟨1, by omega⟩; dsimp only [initCap, Vec11.get] at this; omega
++    have := S.degM_add_degRest ⟨1, by omega⟩; simp only [initCap, Vec11.get] at this; omega
+   have hd2 : S.degM ⟨2, by omega⟩ = 7 - S.degRest ⟨2, by omega⟩ := by
+-    have := S.degM_add_degRest ⟨2, by omega⟩; dsimp only [initCap, Vec11.get] at this; omega
++    have := S.degM_add_degRest ⟨2, by omega⟩; simp only [initCap, Vec11.get] at this; omega
+   have hd3 : S.degM ⟨3, by omega⟩ = 7 - S.degRest ⟨3, by omega⟩ := by
+-    have := S.degM_add_degRest ⟨3, by omega⟩; dsimp only [initCap, Vec11.get] at this; omega
++    have := S.degM_add_degRest ⟨3, by omega⟩; simp only [initCap, Vec11.get] at this; omega
+   have hR : ∀ (k : Nat) (hk : 4 ≤ k ∧ k < 11),
+       S.degM ⟨k, hk.2⟩ * S.degRest ⟨k, hk.2⟩ ≤ 16 := by
+     intro k hk
+@@ -1832,7 +1832,7 @@
+   unfold popc11 pointDeg countFin
+   rw [sumFin13_eq, sumFin11_eq]
+   dsimp only
+-  rw [hy.1, hy.2]
++  simp only [hy.1, hy.2]
+   simp only [Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
+   rw [S.hasBit_maskOf y 0 (by omega), S.hasBit_maskOf y 1 (by omega),
+     S.hasBit_maskOf y 2 (by omega), S.hasBit_maskOf y 3 (by omega),
+@@ -1849,7 +1849,7 @@
+   unfold maskInter interCard countFin
+   rw [sumFin13_eq, sumFin11_eq]
+   dsimp only
+-  rw [hy.1, hy.2]
++  simp only [hy.1, hy.2]
+   simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
+   rw [S.hasBit_maskOf y 0 (by omega), S.hasBit_maskOf y 1 (by omega),
+     S.hasBit_maskOf y 2 (by omega), S.hasBit_maskOf y 3 (by omega),
+@@ -2175,7 +2175,7 @@
+       rw [sumFin13_eq, sumFin11_eq]
+       dsimp only
+       unfold isM at hy; simp only [Bool.and_eq_true, Bool.not_eq_true'] at hy
+-      rw [hy.1, hy.2, S.hasBit_maskOf y 0 (by omega), S.hasBit_maskOf y 1 (by omega)]
++      simp only [hy.1, hy.2, S.hasBit_maskOf y 0 (by omega), S.hasBit_maskOf y 1 (by omega)]
+       simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
+       have h0 : S.L.mem S.y1 ⟨2, by omega⟩ = true := by rw [S.hy1]; rfl
+       have h1 : S.L.mem S.y1 ⟨3, by omega⟩ = true := by rw [S.hy1]; rfl
+@@ -2190,7 +2190,7 @@
+       rw [sumFin13_eq, sumFin11_eq]
+       dsimp only
+       unfold isM at hy; simp only [Bool.and_eq_true, Bool.not_eq_true'] at hy
+-      rw [hy.1, hy.2, S.hasBit_maskOf y 2 (by omega), S.hasBit_maskOf y 3 (by omega)]
++      simp only [hy.1, hy.2, S.hasBit_maskOf y 2 (by omega), S.hasBit_maskOf y 3 (by omega)]
+       simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
+       have h2 : S.L.mem S.y2 ⟨4, by omega⟩ = true := by rw [S.hy2]; rfl
+       have h3 : S.L.mem S.y2 ⟨5, by omega⟩ = true := by rw [S.hy2]; rfl
+@@ -2565,7 +2565,7 @@
+         unfold isM at hz; simp only [Bool.and_eq_true, Bool.not_eq_true'] at hz
+         have hz0 : S.L.mem z 0 = false := hz.1
+         have hz1 : S.L.mem z 1 = false := hz.2
+-        rw [hz0, hz1]
++        simp only [hz0, hz1]
+         simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte, Nat.zero_add]
+         -- On `Fin 11`, `L.mem y (v+2) && L.mem z (v+2)` is true iff `v ∈ {a, b, c}`
+         have heq_fn : sumFin 11 (fun v => if S.L.mem y ⟨v.val + 2, by omega⟩ && S.L.mem z ⟨v.val + 2, by omega⟩ then 1 else 0) =
+--- a/C26Lean/Lemma2_3_Checker.lean
++++ b/C26Lean/Lemma2_3_Checker.lean
+@@ -1054,7 +1054,7 @@
+   simp only [initTies, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hj
+   rcases hj with ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨rfl, _⟩ | ⟨rfl, _⟩ <;>
+   · simp only [Nat.reduceAdd] at heq
+-    unfold applyPermMask swapPerm pow2; dsimp only; rw [heq] at hm_eq ⊢; omega
++    simp only [applyPermMask, swapPerm, pow2]; rw [heq] at hm_eq ⊢; omega
+ 
+ private theorem popc11_sum_bits (b0 b1 b2 b3 b4 b5 b6 b7 b8 b9 b10 : Bool) :
+     popc11 ((if b0 then 1 else 0) + (if b1 then 2 else 0) + (if b2 then 4 else 0) +
+@@ -1090,7 +1090,7 @@
+         (if hasBit m 4 then 16 else 0) + (if hasBit m 5 then 32 else 0) +
+         (if hasBit m 6 then 64 else 0) + (if hasBit m 7 then 128 else 0) +
+         (if hasBit m 8 then 256 else 0) + (if hasBit m 9 then 512 else 0) +
+-        (if hasBit m 10 then 1024 else 0) := by unfold applyPermMask swapPerm pow2; dsimp only; omega
++        (if hasBit m 10 then 1024 else 0) := by simp only [applyPermMask, swapPerm, pow2]; omega
+     unfold rowKey; rw [hval, popc11_sum_bits, hpc_m]; rw [h0, h1] at hm_eq ⊢
+     simp only [Bool.false_eq_true, ↓reduceIte] at hm_eq ⊢; omega
+   · have hval : applyPermMask (swapPerm 2) m =
+@@ -1099,7 +1099,7 @@
+         (if hasBit m 4 then 16 else 0) + (if hasBit m 5 then 32 else 0) +
+         (if hasBit m 6 then 64 else 0) + (if hasBit m 7 then 128 else 0) +
+         (if hasBit m 8 then 256 else 0) + (if hasBit m 9 then 512 else 0) +
+-        (if hasBit m 10 then 1024 else 0) := by unfold applyPermMask swapPerm pow2; dsimp only; omega
++        (if hasBit m 10 then 1024 else 0) := by simp only [applyPermMask, swapPerm, pow2]; omega
+     unfold rowKey; rw [hval, popc11_sum_bits, hpc_m]; rw [h0, h1] at hm_eq ⊢
+     simp only [Bool.false_eq_true, ↓reduceIte] at hm_eq ⊢; omega
+   · have hval : applyPermMask (swapPerm 4) m =
+@@ -1108,7 +1108,7 @@
+         (if hasBit m 5 then 16 else 0) + (if hasBit m 4 then 32 else 0) +
+         (if hasBit m 6 then 64 else 0) + (if hasBit m 7 then 128 else 0) +
+         (if hasBit m 8 then 256 else 0) + (if hasBit m 9 then 512 else 0) +
+-        (if hasBit m 10 then 1024 else 0) := by unfold applyPermMask swapPerm pow2; dsimp only; omega
++        (if hasBit m 10 then 1024 else 0) := by simp only [applyPermMask, swapPerm, pow2]; omega
+     unfold rowKey; rw [hval, popc11_sum_bits, hpc_m]; rw [h0, h1] at hm_eq ⊢
+     simp only [Bool.false_eq_true, ↓reduceIte] at hm_eq ⊢; omega
+   · have hval : applyPermMask (swapPerm 5) m =
+@@ -1117,7 +1117,7 @@
+         (if hasBit m 4 then 16 else 0) + (if hasBit m 6 then 32 else 0) +
+         (if hasBit m 5 then 64 else 0) + (if hasBit m 7 then 128 else 0) +
+         (if hasBit m 8 then 256 else 0) + (if hasBit m 9 then 512 else 0) +
+-        (if hasBit m 10 then 1024 else 0) := by unfold applyPermMask swapPerm pow2; dsimp only; omega
++        (if hasBit m 10 then 1024 else 0) := by simp only [applyPermMask, swapPerm, pow2]; omega
+     unfold rowKey; rw [hval, popc11_sum_bits, hpc_m]; rw [h0, h1] at hm_eq ⊢
+     simp only [Bool.false_eq_true, ↓reduceIte] at hm_eq ⊢; omega
+   · have hval : applyPermMask (swapPerm 6) m =
+@@ -1126,7 +1126,7 @@
+         (if hasBit m 4 then 16 else 0) + (if hasBit m 5 then 32 else 0) +
+         (if hasBit m 7 then 64 else 0) + (if hasBit m 6 then 128 else 0) +
+         (if hasBit m 8 then 256 else 0) + (if hasBit m 9 then 512 else 0) +
+-        (if hasBit m 10 then 1024 else 0) := by unfold applyPermMask swapPerm pow2; dsimp only; omega
++        (if hasBit m 10 then 1024 else 0) := by simp only [applyPermMask, swapPerm, pow2]; omega
+     unfold rowKey; rw [hval, popc11_sum_bits, hpc_m]; rw [h0, h1] at hm_eq ⊢
+     simp only [Bool.false_eq_true, ↓reduceIte] at hm_eq ⊢; omega
+   · have hval : applyPermMask (swapPerm 7) m =
+@@ -1135,7 +1135,7 @@
+         (if hasBit m 4 then 16 else 0) + (if hasBit m 5 then 32 else 0) +
+         (if hasBit m 6 then 64 else 0) + (if hasBit m 8 then 128 else 0) +
+         (if hasBit m 7 then 256 else 0) + (if hasBit m 9 then 512 else 0) +
+-        (if hasBit m 10 then 1024 else 0) := by unfold applyPermMask swapPerm pow2; dsimp only; omega
++        (if hasBit m 10 then 1024 else 0) := by simp only [applyPermMask, swapPerm, pow2]; omega
+     unfold rowKey; rw [hval, popc11_sum_bits, hpc_m]; rw [h0, h1] at hm_eq ⊢
+     simp only [Bool.false_eq_true, ↓reduceIte] at hm_eq ⊢; omega
+   · have hval : applyPermMask (swapPerm 8) m =
+@@ -1144,7 +1144,7 @@
+         (if hasBit m 4 then 16 else 0) + (if hasBit m 5 then 32 else 0) +
+         (if hasBit m 6 then 64 else 0) + (if hasBit m 7 then 128 else 0) +
+         (if hasBit m 9 then 256 else 0) + (if hasBit m 8 then 512 else 0) +
+-        (if hasBit m 10 then 1024 else 0) := by unfold applyPermMask swapPerm pow2; dsimp only; omega
++        (if hasBit m 10 then 1024 else 0) := by simp only [applyPermMask, swapPerm, pow2]; omega
+     unfold rowKey; rw [hval, popc11_sum_bits, hpc_m]; rw [h0, h1] at hm_eq ⊢
+     simp only [Bool.false_eq_true, ↓reduceIte] at hm_eq ⊢; omega
+   · have hval : applyPermMask (swapPerm 9) m =
+@@ -1153,7 +1153,7 @@
+         (if hasBit m 4 then 16 else 0) + (if hasBit m 5 then 32 else 0) +
+         (if hasBit m 6 then 64 else 0) + (if hasBit m 7 then 128 else 0) +
+         (if hasBit m 8 then 256 else 0) + (if hasBit m 10 then 512 else 0) +
+-        (if hasBit m 9 then 1024 else 0) := by unfold applyPermMask swapPerm pow2; dsimp only; omega
++        (if hasBit m 9 then 1024 else 0) := by simp only [applyPermMask, swapPerm, pow2]; omega
+     unfold rowKey; rw [hval, popc11_sum_bits, hpc_m]; rw [h0, h1] at hm_eq ⊢
+     simp only [Bool.false_eq_true, ↓reduceIte] at hm_eq ⊢; omega
+ 
+@@ -1164,18 +1164,18 @@
+     have : k % 2 < 2 := Nat.mod_lt _ (by decide)
+     by_cases h1 : k % 2 = 1 <;> simp [h1] <;> omega
+   have h02 : hasBit m 0 = hasBit m 2 := by
+-    unfold hasBit pow2; simp only [Nat.div_one]
++    simp only [hasBit, pow2, Nat.div_one]
+     have h1 : m % 2 = (m % 4) % 2 := by omega
+     have h2 : (m / 4) % 2 = ((m / 4) % 4) % 2 := by generalize m / 4 = q; omega
+     rw [h1, h2, heq]
+   have h13 : hasBit m 1 = hasBit m 3 := by
+-    unfold hasBit pow2
++    simp only [hasBit, pow2]
+     have h1 : (m / 2) % 2 = (m % 4) / 2 := by clear hm_eq heq; omega
+     have h2 : (m / 8) % 2 = ((m / 4) % 4) / 2 := by
+       rw [show m / 8 = (m / 4) / 2 from (Nat.div_div_eq_div_mul m 4 2).symm]
+       generalize m / 4 = q; omega
+     rw [h1, h2, heq]
+-  unfold applyPermMask swap24Perm pow2; dsimp only
++  simp only [applyPermMask, swap24Perm, pow2]
+   rw [h02, h13] at hm_eq ⊢; omega
+ 
+ private theorem swap24Perm_lt (m : Nat) (hm : m < 2048)
+@@ -1190,19 +1190,19 @@
+       (if hasBit m 6 then 64 else 0) + (if hasBit m 7 then 128 else 0) +
+       (if hasBit m 8 then 256 else 0) + (if hasBit m 9 then 512 else 0) +
+       (if hasBit m 10 then 1024 else 0) := by
+-    unfold applyPermMask swap24Perm pow2; dsimp only; omega
++    simp only [applyPermMask, swap24Perm, pow2]; omega
+   have hpc : popc11 (applyPermMask swap24Perm m) = popc11 m := by
+     rw [hval, popc11_sum_bits]; unfold popc11; omega
+   have hlt_m : applyPermMask swap24Perm m < m := by
+     have hb0 : (if hasBit m 0 then 1 else 0) + (if hasBit m 1 then 2 else 0) = m % 4 := by
+-      unfold hasBit pow2
++      simp only [hasBit, pow2]
+       have h0 : (if (m / 1 % 2 == 1) then 1 else 0) = m % 2 := by
+         have : m % 2 < 2 := Nat.mod_lt _ (by decide); by_cases h : m % 2 = 1 <;> simp [h] <;> omega
+       have h1 : (if (m / 2 % 2 == 1) then 2 else 0) = 2 * ((m / 2) % 2) := by
+         have : (m / 2) % 2 < 2 := Nat.mod_lt _ (by decide); by_cases h : (m / 2) % 2 = 1 <;> simp [h] <;> omega
+       rw [h0, h1]; omega
+     have hb2 : (if hasBit m 2 then 1 else 0) + (if hasBit m 3 then 2 else 0) = (m / 4) % 4 := by
+-      unfold hasBit pow2
++      simp only [hasBit, pow2]
+       have h0 : (if (m / 4 % 2 == 1) then 1 else 0) = (m / 4) % 2 := by
+         have : (m / 4) % 2 < 2 := Nat.mod_lt _ (by decide); by_cases h : (m / 4) % 2 = 1 <;> simp [h] <;> omega
+       have h1 : (if (m / 8 % 2 == 1) then 2 else 0) = 2 * ((m / 8) % 2) := by
+@@ -1853,7 +1853,6 @@
+           · simp only [List.mem_cons, List.not_mem_nil, or_false] at hz2
+             subst hz2; exact hx_mk
+         · intro idx hi
+-          simp only [List.get_eq_getElem]
+           by_cases hlt : idx < d
+           · rw [List.getElem_append_left (by rw [hrevlen]; exact hlt), List.getElem_reverse]
+             have ha := (hacc idx hlt).2
+@@ -1954,7 +1953,6 @@
+             rw [hom'] at hS4
+             have hle4 : ¬ (oExc + add > 4) := by omega
+             simp [hle4]
+-        simp only [List.get_eq_getElem]
+         rw [hinter_ne0, hnx_ok, ho_ok]
+         simp only [Bool.false_eq_true, ↓reduceIte]
+         refine ih (k + 1) (by omega) (by omega)
+--- a/C26Lean/Lemma2_4a_PG23Sub.lean
++++ b/C26Lean/Lemma2_4a_PG23Sub.lean
+@@ -360,7 +360,7 @@
+       (if decide (y ≠ z) then 1 else 0) +
+       (if decide (y ≠ z) && (isFourSet L y && sameSet L y z) then 3 else 0)) ≤
+       sumFin 25 (fun y => if decide (y ≠ z) then interCard L z y else 0) := by
+-    apply sumFin_le_sumFin; intro y; dsimp only
++    apply sumFin_le_sumFin; intro y
+     by_cases hyz : y = z
+     · subst hyz; simp
+     · simp only [hyz, ne_eq, not_false_eq_true, decide_true, ↓reduceIte, Bool.true_and]
+@@ -381,14 +381,14 @@
+       3 * countFin 25 (fun y => decide (y ≠ z) && (isFourSet L y && sameSet L y z)) := by
+     unfold countFin; rw [← sumFin_mul_left]
+     apply sumFin_congr; intro y; dsimp only
+-    cases decide (y ≠ z) && (isFourSet L y && sameSet L y z) <;> simp
++    rcases Bool.eq_false_or_eq_true (decide (y ≠ z) && (isFourSet L y && sameSet L y z)) with _h | _h <;> simp only [_h, Bool.false_eq_true, ↓reduceIte, Nat.mul_one, Nat.mul_zero]
+   have hsp := sumFin_sub_point z (fun y => if isFourSet L y && sameSet L y z then 1 else 0)
+   have hzz : (isFourSet L z && sameSet L z z) = true := by
+     simp [(isFourSet_iff L z).mpr hz, sameSet_refl L z]
+   have hcongr : sumFin 25 (fun y => if decide (y ≠ z) then (if isFourSet L y && sameSet L y z then 1 else 0) else 0) =
+       countFin 25 (fun y => decide (y ≠ z) && (isFourSet L y && sameSet L y z)) := by
+     unfold countFin; apply sumFin_congr; intro y; dsimp only
+-    by_cases hyz : y = z <;> cases isFourSet L y && sameSet L y z <;> simp [hyz]
++    by_cases hyz : y = z <;> rcases Bool.eq_false_or_eq_true (isFourSet L y && sameSet L y z) with _h | _h <;> simp [hyz, _h]
+   change countFin 25 (fun y => isFourSet L y && sameSet L y z) = _ at hsp
+   rw [hzz, hcongr] at hsp
+   simp only [↓reduceIte] at hsp
+@@ -410,7 +410,7 @@
+       · simp [countFin]
+     rw [h1, sumFin_comm]
+     unfold countFin
+-    apply sumFin_congr; intro y; dsimp only
++    apply sumFin_congr; intro y
+     cases hy4 : isFourSet L y
+     · simp only [Bool.false_eq_true, ↓reduceIte, Bool.false_and, Bool.and_false]
+       symm; exact sumFin_eq_zero_iff.mpr fun _ => rfl
+@@ -430,7 +430,7 @@
+       2 * countFin 25 (isRep L) := by
+     have h2 : 2 * countFin 25 (isRep L) = sumFin 25 (fun z => if isRep L z then 2 else 0) := by
+       unfold countFin; rw [← sumFin_mul_left]
+-      apply sumFin_congr; intro z; dsimp only; cases isRep L z <;> simp
++      apply sumFin_congr; intro z; rcases Bool.eq_false_or_eq_true (isRep L z) with _h | _h <;> simp [_h]
+     rw [h2]
+     apply sumFin_le_sumFin; intro z
+     cases hrz : isRep L z
+@@ -479,7 +479,7 @@
+         omega
+     rw [h2]
+     unfold degR countFin; rw [← sumFin_mul_left]
+-    apply sumFin_congr; intro z; dsimp only; cases isRep L z && L.mem z v <;> simp
++    apply sumFin_congr; intro z; rcases Bool.eq_false_or_eq_true (isRep L z && L.mem z v) with _h | _h <;> simp [_h]
+   -- For each `b ≠ v`, at most 1 rep contains both `v` and `b`
+   have hle1 : ∀ b, b ≠ v → countFin 25 (fun z => isRep L z && L.mem z v && L.mem z b) ≤ 1 := by
+     intro b hbv
+@@ -548,7 +548,7 @@
+       exact isRep_isFourSet L hrz
+   rw [h2]
+   unfold countFin; rw [← sumFin_mul_left]
+-  apply sumFin_congr; intro z; dsimp only; cases isRep L z <;> simp
++  apply sumFin_congr; intro z; rcases Bool.eq_false_or_eq_true (isRep L z) with _h | _h <;> simp [_h]
+ 
+ private theorem exists_degR_eq_four (L : Link13)
+     (hLin : ∀ y1 y2, pointDeg L y1 = 4 → pointDeg L y2 = 4 → interCard L y1 y2 = 1 ∨ interCard L y1 y2 = 4) :
+@@ -674,7 +674,7 @@
+         countFin 25 (fun z => isRep L z && !(L.mem z v4)) = countFin 25 (isRep L) := by
+       unfold countFin; rw [← sumFin_add]
+       apply sumFin_congr; intro z; dsimp only
+-      cases isRep L z <;> cases L.mem z v4 <;> rfl
++      rcases Bool.eq_false_or_eq_true (isRep L z) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (L.mem z v4) with _h2 | _h2 <;> simp [_h1, _h2]
+     have h11 := count_reps_ge_11 L
+     unfold degR at hv4; omega
+   rcases exists_of_countFin_pos hrem_pos with ⟨z0, hz0⟩
+@@ -1061,9 +1061,9 @@
+         sumFin 25 (fun z => if isRep L z then interCard L z z0 else 0) := by
+       unfold degR countFin; repeat rw [← sumFin_add]
+       apply sumFin_congr; intro z; dsimp only
+-      cases hz : isRep L z
+-      · simp
+-      · simp only [Bool.true_and, ↓reduceIte]
++      rcases Or.symm (Bool.eq_false_or_eq_true (isRep L z)) with hz | hz
++      · simp [hz]
++      · simp only [hz, Bool.true_and, ↓reduceIte]
+         have hic : interCard L z z0 =
+             (if L.mem z ⟨0, by decide⟩ then 1 else 0) +
+             (if L.mem z ⟨1, by decide⟩ then 1 else 0) +
+@@ -1097,7 +1097,7 @@
+         countFin 25 (isRep L) + 3 := by
+       have hle : sumFin 25 (fun z => (if isRep L z then 1 else 0) + (if decide (z = z0) then 3 else 0)) ≤
+           sumFin 25 (fun z => if isRep L z then interCard L z z0 else 0) := by
+-        apply sumFin_le_sumFin; intro z; dsimp only
++        apply sumFin_le_sumFin; intro z
+         by_cases hzz : z = z0
+         · subst hzz
+           have h4 : interCard L z z = 4 :=
+--- a/C26Lean/Lemma2_4b_Claim1b.lean
++++ b/C26Lean/Lemma2_4b_Claim1b.lean
+@@ -100,7 +100,7 @@
+       change countFin 13 (fun l => pg23Mem l p) = 4
+       exact pg23_point_deg p
+   rw [h1, ← sumFin_mul_left]
+-  apply sumFin_congr; intro p; dsimp only; cases S p <;> simp
++  apply sumFin_congr; intro p; rcases Bool.eq_false_or_eq_true (S p) with _h | _h <;> simp [_h]
+ 
+ private theorem sum_lineInter_pairs (S : Fin 13 → Bool) :
+     sumFin 13 (fun l => lineInter S l * (lineInter S l - 1)) =
+@@ -131,7 +131,7 @@
+     have h2 : sumFin 13 (fun p1 => if f p1 then countFin 13 f - 1 else 0) =
+         (countFin 13 f - 1) * countFin 13 f := by
+       unfold countFin; rw [← sumFin_mul_left]
+-      apply sumFin_congr; intro p1; dsimp only; cases f p1 <;> simp
++      apply sumFin_congr; intro p1; rcases Bool.eq_false_or_eq_true (f p1) with _h | _h <;> simp [_h]
+     rw [h2, Nat.mul_comm]
+   rw [hsq S]
+   have hlhs : sumFin 13 (fun l => lineInter S l * (lineInter S l - 1)) =
+@@ -285,16 +285,16 @@
+             lineInter S l1 + lineInter S l2 := by
+           unfold lineInter countFin; rw [← sumFin_add, ← sumFin_add]
+           apply sumFin_congr; intro p; dsimp only
+-          cases S p <;> cases pg23Mem l1 p <;> cases pg23Mem l2 p <;> rfl
++          rcases Bool.eq_false_or_eq_true (S p) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (pg23Mem l1 p) with _h2 | _h2 <;> rcases Bool.eq_false_or_eq_true (pg23Mem l2 p) with _h3 | _h3 <;> simp [_h1, _h2, _h3]
+         have hcup_le : countFin 13 (fun p => S p && (pg23Mem l1 p || pg23Mem l2 p)) ≤ countFin 13 S :=
+           countFin_le_countFin fun p hp => by simp only [Bool.and_eq_true] at hp; exact hp.1
+         have hcup_eq : countFin 13 (fun p => S p && (pg23Mem l1 p || pg23Mem l2 p)) = countFin 13 S := by omega
+         intro p hSp
+         have heq := eq_of_le_sumFin'
+-          (fun q => by dsimp only; cases S q <;> cases pg23Mem l1 q <;> cases pg23Mem l2 q <;> decide)
++          (fun q => by rcases Bool.eq_false_or_eq_true (S q) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (pg23Mem l1 q) with _h2 | _h2 <;> rcases Bool.eq_false_or_eq_true (pg23Mem l2 q) with _h3 | _h3 <;> simp [_h1, _h2, _h3])
+           hcup_eq p
+         dsimp only at heq
+-        rw [hSp] at heq
++        simp only [hSp] at heq
+         cases m1 : pg23Mem l1 p <;> cases m2 : pg23Mem l2 p <;> simp [m1, m2] at heq ⊢
+       -- Therefore `|S ∩ l3| ≤ |l3 ∩ l1| + |l3 ∩ l2| = 1 + 1 = 2 < 3`, contradiction!
+       have hle2 : lineInter S l3 ≤
+@@ -302,13 +302,13 @@
+           countFin 13 (fun p => pg23Mem l3 p && pg23Mem l2 p) := by
+         unfold lineInter countFin; rw [← sumFin_add]
+         apply sumFin_le_sumFin; intro p; dsimp only
+-        cases hSp : S p
+-        · simp
+-        · cases m3 : pg23Mem l3 p
+-          · simp
++        rcases Or.symm (Bool.eq_false_or_eq_true (S p)) with hSp | hSp
++        · simp [hSp]
++        · rcases Or.symm (Bool.eq_false_or_eq_true (pg23Mem l3 p)) with m3 | m3
++          · simp [hSp, m3]
+           · rcases hS_sub p hSp with m1 | m2
+-            · simp [m1]
+-            · simp [m2]
++            · simp [hSp, m3, m1]
++            · simp [hSp, m3, m2]
+       rw [pg23_line_inter l3 l1, pg23_line_inter l3 l2] at hle2
+       simp [Ne.symm h13', Ne.symm h23] at hle2
+       omega
+@@ -435,9 +435,9 @@
+               countFin 13 (fun p => pg23Mem (firstLine L y) p) = pointDeg L y := by
+             unfold pointDeg countFin; rw [← sumFin_add]
+             apply sumFin_congr; intro p; dsimp only
+-            cases hpl : pg23Mem (firstLine L y) p
+-            · cases L.mem y p <;> rfl
+-            · simp [hsub p hpl]
++            rcases Or.symm (Bool.eq_false_or_eq_true (pg23Mem (firstLine L y) p)) with hpl | hpl
++            · rcases Bool.eq_false_or_eq_true (L.mem y p) with _h | _h <;> simp [hpl, _h]
++            · simp [hpl, hsub p hpl]
+           rw [pg23_line_card (firstLine L y)] at hsp
+           have hcongr : (sumFin 13 fun p => if (hasLine L y && L.mem y p && !(pg23Mem (firstLine L y) p)) = true then 1 else 0) =
+               countFin 13 (fun p => L.mem y p && !(pg23Mem (firstLine L y) p)) := by
+@@ -447,11 +447,11 @@
+       have h4sum := sum_linkExc_eq_four L
+       have hsp : sumFin 25 (fun y => (if hasLine L y then linkExc L y else 0) +
+           (if isNon y then linkExc L y else 0)) = sumFin 25 (linkExc L) := by
+-        apply sumFin_congr; intro y; dsimp only [isNon]; cases hasLine L y <;> simp
++        apply sumFin_congr; intro y; dsimp only [isNon]; rcases Bool.eq_false_or_eq_true (hasLine L y) with _h | _h <;> simp [_h]
+       omega
+     have hke_le4 : k + eSum ≤ 4 := by
+       have hk_le : k ≤ sumFin 25 (fun y => if isNon y then linkExc L y else 0) := by
+-        dsimp only [k]; unfold countFin; apply sumFin_le_sumFin; intro y; dsimp only
++        dsimp only [k]; unfold countFin; apply sumFin_le_sumFin; intro y
+         cases hy : isNon y
+         · simp
+         · simp only [↓reduceIte]; have := hnon_deg5 y hy; unfold linkExc at *; omega
+@@ -471,10 +471,10 @@
+           · simp [n, countFin]
+         rw [ha, sumFin_comm]
+         unfold countFin; apply sumFin_congr; intro y; dsimp only
+-        cases hly : hasLine L y
+-        · simp only [Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
++        rcases Or.symm (Bool.eq_false_or_eq_true (hasLine L y)) with hly | hly
++        · simp only [hly, Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+           exact sumFin_eq_zero_iff.mpr fun _ => rfl
+-        · simp only [Bool.true_and]
++        · simp only [hly, Bool.true_and]
+           rw [sumFin_eq_single (firstLine L y)]; · simp
+           · intro l hne; have : (firstLine L y == l) = false := beq_false_of_ne (Ne.symm hne); simp [this]
+       rw [h1]
+@@ -483,11 +483,11 @@
+           countFin 25 (fun y => L.mem y p) := by
+         dsimp only [x, e, isNon]; unfold countFin; rw [← sumFin_add, ← sumFin_add]
+         apply sumFin_congr; intro y; dsimp only
+-        cases hly : hasLine L y
+-        · cases L.mem y p <;> rfl
+-        · cases hpl : pg23Mem (firstLine L y) p
+-          · cases L.mem y p <;> rfl
+-          · simp [firstLine_spec L y hly p hpl]
++        rcases Or.symm (Bool.eq_false_or_eq_true (hasLine L y)) with hly | hly
++        · rcases Bool.eq_false_or_eq_true (L.mem y p) with _h | _h <;> simp [hly, _h]
++        · rcases Or.symm (Bool.eq_false_or_eq_true (pg23Mem (firstLine L y) p)) with hpl | hpl
++          · rcases Bool.eq_false_or_eq_true (L.mem y p) with _h | _h <;> simp [hly, hpl, _h]
++          · simp [hly, hpl, firstLine_spec L y hly p hpl]
+       omega
+     -- Identity 4 (Master Equation): `∀ l, 3 * n l + ∑_{p ∈ l} x p = 7 + k`
+     have hmaster : ∀ l0 : Fin 13,
+@@ -503,7 +503,7 @@
+         have h8 : sumFin 13 (fun p => if pg23Mem l0 p then 8 else 0) =
+             8 * countFin 13 (fun p => pg23Mem l0 p) := by
+           unfold countFin; rw [← sumFin_mul_left]
+-          apply sumFin_congr; intro p; dsimp only; cases pg23Mem l0 p <;> simp
++          apply sumFin_congr; intro p; rcases Bool.eq_false_or_eq_true (pg23Mem l0 p) with _h | _h <;> simp [_h]
+         rw [h8, pg23_line_card l0]
+       have hsp : sumFin 13 (fun p => if pg23Mem l0 p then
+             (sumFin 13 (fun l => if pg23Mem l p then n l else 0) + x p) else 0) =
+@@ -526,7 +526,7 @@
+           have hm : sumFin 13 (fun p => if pg23Mem l0 p && pg23Mem l p then n l else 0) =
+               n l * countFin 13 (fun p => pg23Mem l0 p && pg23Mem l p) := by
+             unfold countFin; rw [← sumFin_mul_left]
+-            apply sumFin_congr; intro p; dsimp only; cases pg23Mem l0 p && pg23Mem l p <;> simp
++            apply sumFin_congr; intro p; rcases Bool.eq_false_or_eq_true (pg23Mem l0 p && pg23Mem l p) with _h | _h <;> simp [_h]
+           rw [hm, pg23_line_inter l0 l]
+         rw [h2]
+         have h3 : sumFin 13 (fun l => n l * (if l0 = l then 4 else 1)) =
+@@ -561,10 +561,10 @@
+           · simp [n, countFin]
+         rw [h1, sumFin_comm]
+         unfold countFin; apply sumFin_congr; intro z; dsimp only
+-        cases hzl : hasLine L z
+-        · simp only [Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
++        rcases Or.symm (Bool.eq_false_or_eq_true (hasLine L z)) with hzl | hzl
++        · simp only [hzl, Bool.false_and, Bool.and_false, Bool.false_eq_true, ↓reduceIte]
+           exact sumFin_eq_zero_iff.mpr fun _ => rfl
+-        · simp only [Bool.true_and]
++        · simp only [hzl, Bool.true_and]
+           rw [sumFin_eq_single (firstLine L z)]; · simp
+           · intro l hne; have : (firstLine L z == l) = false := beq_false_of_ne (Ne.symm hne); simp [this]
+       have hrhs : sumFin 13 (fun p => if L.mem y p then e p else 0) =
+@@ -585,14 +585,14 @@
+           exact sumFin_eq_zero_iff.mpr fun _ => rfl
+         · simp only [Bool.true_and, ↓reduceIte]
+           unfold countFin; apply sumFin_congr; intro p; dsimp only
+-          cases L.mem y p <;> cases L.mem z p <;> cases pg23Mem (firstLine L z) p <;> rfl
++          rcases Bool.eq_false_or_eq_true (L.mem y p) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (L.mem z p) with _h2 | _h2 <;> rcases Bool.eq_false_or_eq_true (pg23Mem (firstLine L z) p) with _h3 | _h3 <;> simp [_h1, _h2, _h3]
+       rw [hlhs, hrhs]
+       unfold countFin; apply sumFin_le_sumFin; intro z; dsimp only
+-      cases hzl : hasLine L z
+-      · simp
+-      · cases h0 : (lineInter (L.mem y) (firstLine L z) == 0)
+-        · simp
+-        · simp only [Bool.true_and, ↓reduceIte]
++      rcases Or.symm (Bool.eq_false_or_eq_true (hasLine L z)) with hzl | hzl
++      · simp [hzl]
++      · rcases Or.symm (Bool.eq_false_or_eq_true (lineInter (L.mem y) (firstLine L z) == 0)) with h0 | h0
++        · simp [hzl, h0]
++        · simp only [hzl, h0, Bool.true_and, ↓reduceIte]
+           have hi0 : lineInter (L.mem y) (firstLine L z) = 0 := by simpa using h0
+           rcases L.intersecting y z with ⟨p, hyp, hzp⟩
+           have hnot : pg23Mem (firstLine L z) p = false := by
+@@ -629,7 +629,7 @@
+           exact sumFin_eq_zero_iff.mpr fun _ => rfl
+         · simp only [Bool.true_and, ↓reduceIte]
+           unfold lineInter countFin; apply sumFin_congr; intro p; dsimp only
+-          cases L.mem y p <;> cases pg23Mem l p <;> rfl
++          rcases Bool.eq_false_or_eq_true (L.mem y p) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (pg23Mem l p) with _h2 | _h2 <;> simp [_h1, _h2]
+       rw [h1, h2']
+     -- Universal Missed-Line Lemma: if `y ∈ F_non` misses `l*`, then `k = 2 ∧ eSum = 2`
+     -- AND `a = 2, n l* = 2, e(l*) = 0, ∑_{z ∈ F_non, z ≠ y} lineInter z l* = 3`!
+@@ -680,14 +680,14 @@
+         have h2 : sumFin 25 (fun z => if isNon z && decide (z ≠ y) then 3 else 0) =
+             3 * countFin 25 (fun z => isNon z && decide (z ≠ y)) := by
+           unfold countFin; rw [← sumFin_mul_left]
+-          apply sumFin_congr; intro z; dsimp only; cases isNon z && decide (z ≠ y) <;> simp
++          apply sumFin_congr; intro z; rcases Bool.eq_false_or_eq_true (isNon z && decide (z ≠ y)) with _h | _h <;> simp only [_h, Bool.false_eq_true, ↓reduceIte, Nat.mul_one, Nat.mul_zero]
+         have hsp := sumFin_sub_point y (fun z => if isNon z then 1 else 0)
+         change k = _ at hsp
+         rw [hy] at hsp; simp only [↓reduceIte] at hsp
+         have hc : countFin 25 (fun z => isNon z && decide (z ≠ y)) =
+             sumFin 25 (fun z => if decide (z ≠ y) then (if isNon z then 1 else 0) else 0) := by
+           unfold countFin; apply sumFin_congr; intro z; dsimp only
+-          by_cases hzy : z = y <;> cases isNon z <;> simp [hzy]
++          by_cases hzy : z = y <;> rcases Bool.eq_false_or_eq_true (isNon z) with _h | _h <;> simp [hzy, _h]
+         omega
+       have hm := hmaster l
+       rw [hx_line l, hnon_eq] at hm
+@@ -785,7 +785,7 @@
+             have hm : sumFin 13 (fun l => if pg23Mem l p then e p else 0) =
+                 e p * countFin 13 (fun l => pg23Mem l p) := by
+               unfold countFin; rw [← sumFin_mul_left]
+-              apply sumFin_congr; intro l; dsimp only; cases pg23Mem l p <;> simp
++              apply sumFin_congr; intro l; rcases Bool.eq_false_or_eq_true (pg23Mem l p) with _h | _h <;> simp [_h]
+             rw [hm, pg23_point_deg p, Nat.mul_comm]
+           rw [h1, sumFin_mul_left]; change 4 * eSum = 8; omega
+         have hlb : 2 * countFin 13 (fun l => lineInter (L.mem y0) l == 3) +
+@@ -895,9 +895,9 @@
+               sumFin 13 (fun l => if lineInter (L.mem y) l == 0 then n l else 0) := by
+             unfold countFin; rw [← sumFin_mul_left]
+             apply sumFin_le_sumFin; intro l; dsimp only
+-            cases h0 : (lineInter (L.mem y) l == 0)
+-            · simp
+-            · simp only [↓reduceIte, Nat.mul_one]
++            rcases Or.symm (Bool.eq_false_or_eq_true (lineInter (L.mem y) l == 0)) with h0 | h0
++            · simp [h0]
++            · simp only [h0, ↓reduceIte, Nat.mul_one]
+               have hl0 : lineInter (L.mem y) l = 0 := by simpa using h0
+               have := (hmissed_forces y l hy hl0).2.2.2.1; omega
+           have hmi := hmiss_ineq y hy
+@@ -981,7 +981,7 @@
+               lineInter (L.mem y1) l2 + lineInter (L.mem y1) lb := by
+             unfold lineInter countFin; rw [← sumFin_add, ← sumFin_add]
+             apply sumFin_congr; intro p; dsimp only
+-            cases L.mem y1 p <;> cases pg23Mem l2 p <;> cases pg23Mem lb p <;> rfl
++            rcases Bool.eq_false_or_eq_true (L.mem y1 p) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (pg23Mem l2 p) with _h2 | _h2 <;> rcases Bool.eq_false_or_eq_true (pg23Mem lb p) with _h3 | _h3 <;> simp [_h1, _h2, _h3]
+           have hcup_le : countFin 13 (fun p => L.mem y1 p && (pg23Mem l2 p || pg23Mem lb p)) ≤ countFin 13 (L.mem y1) :=
+             countFin_le_countFin fun p hp => by simp only [Bool.and_eq_true] at hp; exact hp.1
+           have hcup_eq : countFin 13 (fun p => L.mem y1 p && (pg23Mem l2 p || pg23Mem lb p)) = 5 := by omega
+@@ -989,17 +989,17 @@
+           refine ⟨?_, ?_⟩
+           · intro p hp
+             have heq := eq_of_le_sumFin'
+-              (fun q => by dsimp only; cases L.mem y1 q <;> cases pg23Mem l2 q <;> cases pg23Mem lb q <;> decide)
++              (fun q => by rcases Bool.eq_false_or_eq_true (L.mem y1 q) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (pg23Mem l2 q) with _h2 | _h2 <;> rcases Bool.eq_false_or_eq_true (pg23Mem lb q) with _h3 | _h3 <;> simp [_h1, _h2, _h3])
+               (by omega : countFin 13 (fun q => L.mem y1 q && (pg23Mem l2 q || pg23Mem lb q)) = countFin 13 (L.mem y1)) p
+-            dsimp only at heq; rw [hp] at heq
++            simp only [hp] at heq
+             cases m1 : pg23Mem l2 p <;> cases m2 : pg23Mem lb p <;> simp [m1, m2] at heq ⊢
+           · intro p hp1 hp2
+             have heq := eq_of_le_sumFin'
+-              (fun q => by dsimp only; cases L.mem y1 q <;> cases pg23Mem l2 q <;> cases pg23Mem lb q <;> decide)
++              (fun q => by rcases Bool.eq_false_or_eq_true (L.mem y1 q) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (pg23Mem l2 q) with _h2 | _h2 <;> rcases Bool.eq_false_or_eq_true (pg23Mem lb q) with _h3 | _h3 <;> simp [_h1, _h2, _h3])
+               (by rw [pg23_line_inter l2 lb]; simp [Ne.symm hlb_ne]; exact hinter_eq1 :
+                 countFin 13 (fun q => L.mem y1 q && pg23Mem l2 q && pg23Mem lb q) =
+                 countFin 13 (fun q => pg23Mem l2 q && pg23Mem lb q)) p
+-            dsimp only at heq; rw [hp1, hp2] at heq
++            simp only [hp1, hp2] at heq
+             cases hm1 : L.mem y1 p <;> simp [hm1] at heq ⊢
+         -- `S2` is disjoint from `l2`!
+         have hS2_no_l2 : ∀ p, pg23Mem l2 p = true → L.mem y2 p = false := by
+@@ -1060,7 +1060,7 @@
+                 countFin 13 (fun p => pg23Mem l1 p && pg23Mem l2 p) =
+                 countFin 13 (fun p => pg23Mem l1 p) := by
+               unfold countFin; rw [← sumFin_add]
+-              apply sumFin_congr; intro p; dsimp only; cases pg23Mem l1 p <;> cases pg23Mem l2 p <;> rfl
++              apply sumFin_congr; intro p; rcases Bool.eq_false_or_eq_true (pg23Mem l1 p) with _h1 | _h1 <;> rcases Bool.eq_false_or_eq_true (pg23Mem l2 p) with _h2 | _h2 <;> simp [_h1, _h2]
+             rw [pg23_line_inter l1 l2, pg23_line_card l1] at hsp; simp [hl1_ne_l2] at hsp; omega
+           have hle_l1 : ∀ p, (if L.mem y2 p && pg23Mem l1 p then 1 else 0) ≤
+               (if pg23Mem l1 p && !(pg23Mem l2 p) then 1 else 0) := by
+@@ -1161,7 +1161,7 @@
+             unfold linkExc at *; omega
+           have h2k : 2 * k ≤ sumFin 25 (fun y => if isNon y then linkExc L y else 0) := by
+             dsimp only [k]; unfold countFin; rw [← sumFin_mul_left]
+-            apply sumFin_le_sumFin; intro y; dsimp only
++            apply sumFin_le_sumFin; intro y
+             cases hy : isNon y
+             · simp
+             · simp only [↓reduceIte, Nat.mul_one]; exact hge2 y hy
+--- a/C26Lean/Link13Relabel.lean
++++ b/C26Lean/Link13Relabel.lean
+@@ -67,9 +67,7 @@
+     apply sumFin_le_sumFin
+     intro y
+     cases h4 : isFourSet L y
+-    · dsimp only
+-      rw [h4]
+-      simp only [Bool.not_false, ↓reduceIte]
++    · simp only [h4, Bool.not_false, ↓reduceIte]
+       have hne : pointDeg L y ≠ 4 := by
+         intro heq
+         have ht : isFourSet L y = true := (isFourSet_iff L y).mpr heq
+@@ -77,9 +75,7 @@
+       have hge := L.point_ge4 y
+       unfold linkExc pointDeg at *
+       omega
+-    · dsimp only
+-      rw [h4]
+-      simp
++    · simp [h4]
+   rw [sum_linkExc_eq_four L] at hle
+   exact hle
+ 
+@@ -182,8 +178,7 @@
+     intro x _
+     by_cases hx : x ∈ A
+     · have helem : A.elem x = true := List.elem_eq_true_of_mem hx
+-      dsimp only
+-      rw [helem, if_pos rfl]
++      simp only [helem, ↓reduceIte]
+       rw [sumL_eq_single hnd hx]
+       · simp
+       · intro y _ hne; simp [hne]
+@@ -191,8 +186,7 @@
+         cases he : A.elem x
+         · rfl
+         · exact False.elim (hx (List.mem_of_elem_eq_true he))
+-      dsimp only
+-      rw [helem, if_neg (by decide)]
++      simp only [helem, Bool.false_eq_true, ↓reduceIte]
+       exact sumL_eq_zero_iff.mpr fun y hy => by
+         have hne : y ≠ x := fun h => hx (h ▸ hy)
+         simp [hne]
